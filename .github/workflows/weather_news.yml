@@ -1,0 +1,37 @@
+name: Daily Weather and News Email
+
+on:
+  schedule:
+    # 08:00 Asia/Kolkata = 02:30 UTC. GitHub may start scheduled jobs a little late.
+    - cron: '30 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daily-weather-news-email
+  cancel-in-progress: false
+
+jobs:
+  send-daily-report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependency
+        run: python -m pip install --upgrade pip requests tzdata
+
+      - name: Fetch weather and news, then email report
+        env:
+          TZ: Asia/Kolkata
+          GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+        run: python main.py
